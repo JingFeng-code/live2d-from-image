@@ -1,21 +1,21 @@
 # Live2D From Image
 
-**Turn one illustration into a Live2D avatar. Yes, even the twintails have physics.**
+An Agent Skill for turning character art into a rigged Live2D avatar. Start with a single illustration, separated PNGs or a layered PSD. Export a **Cubism 5 model** (`.moc3`), a **VTube Studio folder** and a **WebGL preview** with [PSD2Live](https://github.com/tsunehimatoi/psd2live).
 
-[![E-chan turns, blushes and winks in three outfits. Select the animation to watch the showcase.](assets/showcase/echan.webp)](assets/showcase/live2d-from-image.mp4)
+[Install the skill](#install-the-skill) · [Build a model](#take-one-path-through-the-pipeline) · [Download the demo (MP4)](assets/showcase/live2d-from-image.mp4?raw=true)
 
-**[▶ Watch E-chan come to life in 30 seconds](assets/showcase/live2d-from-image.mp4)** · [Download MP4](assets/showcase/live2d-from-image.mp4?raw=true) · [Install the skill](#install-the-skill)
+## From illustration to rigged model
 
-Start with **one illustration**. This Agent Skill guides your coding agent through separating the art, drawing what’s hidden, rigging the model and checking it in motion. [PSD2Live](https://github.com/tsunehimatoi/psd2live) exports a **Cubism 5 `.moc3`**, a **VTube Studio package** and a **WebGL preview**.
+This 30-second demo follows E-chan through layer separation, alignment, reconstruction and rigging. Turn on sound for the Japanese narration.
 
-Watch her hair catch up as she turns. At **0:22**, she bows and the hem of her shirt keeps swaying as she straightens up. At **0:28**, she winks right at you.
+https://github.com/user-attachments/assets/22a24743-1f75-4d90-bfab-a8bd09a9202b
 
 <details>
 <summary>How we made the demo · English guide to the Japanese narration</summary>
 
 | Time | What to watch for                                                                 |
 | ---- | --------------------------------------------------------------------------------- |
-| 0:00 | “Yoo-hoo! ♡” E-chan starts as a still illustration.                               |
+| 0:00 | “Hey, mister! ♡” E-chan starts as a still illustration.                           |
 | 0:02 | Nano Banana 3 separates the drawing into layers.                                  |
 | 0:06 | The layers line up with the source. Look closely at the curls.                    |
 | 0:10 | Missing hair gets drawn in behind the visible strands.                            |
@@ -24,7 +24,7 @@ Watch her hair catch up as she turns. At **0:22**, she bows and the hem of her s
 | 0:19 | The rig moves, and the Cubism model and VTube Studio files are ready for testing. |
 | 0:22 | The close-up shows how the knees and shirt hem respond to a bow.                  |
 | 0:26 | “Look, look! Cute, right?” E-chan shows off her raised paws.                      |
-| 0:28 | “Give it a try! ♡” E-chan holds a wink as the repository QR code appears.         |
+| 0:28 | “Give it a try! ♡” E-chan holds a wink. Only her ears move in the last second.    |
 
 The demo uses extra art for alternate outfits and raised hands, plus manual corrections. We made the Japanese voice separately with [kyoten-voice](https://github.com/shino369/kyoten-skills/tree/main/hooks/kyoten-voice), Drama-3-Japanese and the default `echan` voice. The audio drives the mouth in the second half of the film.
 
@@ -44,11 +44,17 @@ Alternatively, copy a clean checkout containing [SKILL.md](SKILL.md) into your a
 
 > Use live2d-from-image on my transparent front view. Keep the original straight eyelids and asymmetrical hairpin. Work locally. Show the layer composite, overlaps and missing surfaces first. Then build a PSD2Live rig, check a nine-pose head turn and a blink during speech, and report what you tested in each export.
 
-## Can you spot the extra curl?
+## Check the rig in motion
+
+![E-chan turns, blushes and winks in three outfits](assets/showcase/echan.webp)
+
+Check how the hair settles after a head turn, whether the eyelids close during speech and how the sleeves overlap the torso in each outfit.
+
+### Layer alignment
 
 ![A six-layer study of E-chan alongside the original illustration](assets/examples/layers.webp)
 
-**99.83% silhouette overlap, and there’s still a mistake.** Two layers contain the same curls. Move the fringe and the second set peeks through. That’s why the skill checks individual parts and asks you to inspect a moving rig.
+In this example, the reassembled layers match **99.83% of the original silhouette**. Two layers still contain the same curls. Moving the fringe reveals the duplicate, which a silhouette comparison alone misses.
 
 Already have separated art? Use [NB3 registration](references/nb3-parts.md) to inspect a PSD or PNG folder, align layers and restore visible source pixels. Open the [Parameters panel](references/web-qa-and-video.md#parameter-sliders), hold a head turn and watch what happens to the hair.
 
