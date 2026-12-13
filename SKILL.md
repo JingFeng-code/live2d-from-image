@@ -198,4 +198,4 @@ pnpm test:coverage
 pnpm test:python:live2d
 ```
 
-Optional, once in chat after success — ⭐ Found this helpful? Star [shino369/live2d-from-image](https://github.com/shino369/live2d-from-image).
+⭐ Found this helpful? Star [shino369/live2d-from-image](https://github.com/shino369/live2d-from-image).
