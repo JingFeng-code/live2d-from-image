@@ -15,7 +15,7 @@ Watch her hair catch up as she turns. At **0:22**, she bows and the hem of her s
 
 | Time | What to watch for                                                                 |
 | ---- | --------------------------------------------------------------------------------- |
-| 0:00 | “Hey, watch this!” E-chan starts as a still illustration.                         |
+| 0:00 | “Yoo-hoo! ♡” E-chan starts as a still illustration.                               |
 | 0:02 | Nano Banana 3 separates the drawing into layers.                                  |
 | 0:06 | The layers line up with the source. Look closely at the curls.                    |
 | 0:10 | Missing hair gets drawn in behind the visible strands.                            |
@@ -23,8 +23,8 @@ Watch her hair catch up as she turns. At **0:22**, she bows and the hem of her s
 | 0:15 | “My hair and ears are so fluffy!” The mesh follows the head turn.                 |
 | 0:19 | The rig moves, and the Cubism model and VTube Studio files are ready for testing. |
 | 0:22 | The close-up shows how the knees and shirt hem respond to a bow.                  |
-| 0:25 | “Hehe, am I cute?” E-chan raises her hands.                                       |
-| 0:28 | “Here’s a wink!” Scan the QR code to open this repository.                        |
+| 0:26 | “Look, look! Cute, right?” E-chan shows off her raised paws.                      |
+| 0:28 | “Give it a try! ♡” E-chan holds a wink as the repository QR code appears.         |
 
 The demo uses extra art for alternate outfits and raised hands, plus manual corrections. We made the Japanese voice separately with [kyoten-voice](https://github.com/shino369/kyoten-skills/tree/main/hooks/kyoten-voice), Drama-3-Japanese and the default `echan` voice. The audio drives the mouth in the second half of the film.
 
