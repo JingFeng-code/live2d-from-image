@@ -6,29 +6,11 @@ An Agent Skill for turning character art into a rigged Live2D avatar. Start with
 
 ## From illustration to rigged model
 
-This 30-second demo follows E-chan through layer separation, alignment, reconstruction and rigging. Turn on sound for the Japanese narration.
+This 30-second demo follows E-chan through layer separation, alignment, reconstruction and rigging. Alternate outfits and raised hands use additional artwork.
 
 https://github.com/user-attachments/assets/22a24743-1f75-4d90-bfab-a8bd09a9202b
 
-<details>
-<summary>How we made the demo · English guide to the Japanese narration</summary>
-
-| Time | What to watch for                                                                 |
-| ---- | --------------------------------------------------------------------------------- |
-| 0:00 | “Hey, mister! ♡” E-chan starts as a still illustration.                           |
-| 0:02 | Nano Banana 3 separates the drawing into layers.                                  |
-| 0:06 | The layers line up with the source. Look closely at the curls.                    |
-| 0:10 | Missing hair gets drawn in behind the visible strands.                            |
-| 0:13 | The pieces come back together.                                                    |
-| 0:15 | “My hair and ears are so fluffy!” The mesh follows the head turn.                 |
-| 0:19 | The rig moves, and the Cubism model and VTube Studio files are ready for testing. |
-| 0:22 | The close-up shows how the knees and shirt hem respond to a bow.                  |
-| 0:26 | “Look, look! Cute, right?” E-chan shows off her raised paws.                      |
-| 0:28 | “Give it a try! ♡” E-chan holds a wink. Only her ears move in the last second.    |
-
-The demo uses extra art for alternate outfits and raised hands, plus manual corrections. We made the Japanese voice separately with [kyoten-voice](https://github.com/shino369/kyoten-skills/tree/main/hooks/kyoten-voice), Drama-3-Japanese and the default `echan` voice. The audio drives the mouth in the second half of the film.
-
-</details>
+Japanese narration by the [kyoten-voice](https://github.com/shino369/kyoten-skills/tree/main/hooks/kyoten-voice) plugin using Drama-3-Japanese and the default `echan` voice.
 
 ## Install the skill
 
@@ -48,7 +30,11 @@ Alternatively, copy a clean checkout containing [SKILL.md](SKILL.md) into your a
 
 ![E-chan turns, blushes and winks in three outfits](assets/showcase/echan.webp)
 
-Check how the hair settles after a head turn, whether the eyelids close during speech and how the sleeves overlap the torso in each outfit.
+### Live parameters in the WebGL preview
+
+Open the [Parameters panel](references/web-qa-and-video.md#parameter-sliders) and move the pointer over the model. The sliders and values update as E-chan turns her head. Drag a slider to hold a pose while the hair and sleeves settle.
+
+![Full-body WebGL preview of E-chan in an oversized shirt with both sleeve paws raised. The angle and eye sliders follow her head turns.](assets/showcase/web-preview.webp)
 
 ### Layer alignment
 
@@ -56,7 +42,7 @@ Check how the hair settles after a head turn, whether the eyelids close during s
 
 In this example, the reassembled layers match **99.83% of the original silhouette**. Two layers still contain the same curls. Moving the fringe reveals the duplicate, which a silhouette comparison alone misses.
 
-Already have separated art? Use [NB3 registration](references/nb3-parts.md) to inspect a PSD or PNG folder, align layers and restore visible source pixels. Open the [Parameters panel](references/web-qa-and-video.md#parameter-sliders), hold a head turn and watch what happens to the hair.
+Already have separated art? Use [NB3 registration](references/nb3-parts.md) to inspect a PSD or PNG folder, align layers and restore visible source pixels.
 
 ## Take one path through the pipeline
 
