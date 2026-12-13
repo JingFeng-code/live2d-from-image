@@ -1,0 +1,75 @@
+# Live2D From Image
+
+An Agent Skill for turning character art into a rigged Live2D avatar. Start with a single illustration, separated PNGs or a layered PSD. Export a **Cubism 5 model**, a **VTube Studio folder** and a **WebGL preview** with [PSD2Live](https://github.com/tsunehimatoi/psd2live).
+
+![A six-layer study of E-chan alongside the original illustration](assets/examples/layers.webp)
+
+The six layers above match 99.83% of the original silhouette by intersection over union. Look closely at the curls. Two layers contain the same strands. Move the fringe and the duplicate appears. This skill walks an agent through finding problems like this before they become rigging problems.
+
+## Install the skill
+
+Run this in a project where you want to use the skill. Choose your agent in the installer.
+
+```sh
+pnpm dlx skills add shino369/live2d-from-image --skill live2d-from-image
+```
+
+Alternatively, copy a clean checkout containing [SKILL.md](SKILL.md) into your agent’s skills directory as `live2d-from-image/`. There is one skill in this repository. The scripts also run directly from a clone.
+
+**First prompt**
+
+> Use live2d-from-image on my transparent front view. Keep the original straight eyelids and asymmetrical hairpin. Work locally. Show the layer composite, overlaps and missing surfaces first. Then build a PSD2Live rig, check a nine-pose head turn and a blink during speech, and report what you tested in each export.
+
+## Take one path through the pipeline
+
+| What you have               | Where to start                                                                                                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One illustration            | [Separate the layers](references/nano-banana-workflow.md). Choose local [See-through](https://github.com/shitagaki-lab/see-through) or obtain permission before sending art to Nano Banana. |
+| Registered transparent PNGs | [Import a parts map](references/standalone.md#prepare-one-look) and inspect the composite and overlap mask.                                                                                 |
+| A layered PSD or layout     | [Build the rig](references/psd2live-mcp.md) and adapt the [short-ID physics example](examples/post_rig.json).                                                                               |
+| An existing export          | [Measure a turn](references/standalone.md#measure-a-turn) and [diagnose the result](references/motion-diagnostics.md).                                                                      |
+
+### Try the tools without an account or artwork
+
+Use Node.js 24+, pnpm 12 and [uv](https://docs.astral.sh/uv/). The first run downloads pinned Python packages. Run these commands from a clean clone in a trusted directory.
+
+```sh
+git clone https://github.com/shino369/live2d-from-image.git
+cd live2d-from-image
+pnpm fixture work/source
+pnpm rig register work/source/parts.json work/layers
+pnpm rig fit examples/eye-fit.json
+pnpm rig swing examples/strand.json
+```
+
+The geometric test character should reassemble with `iou: 1` and `rgb_mae: 0`. Inspect `work/layers/composite.png` beside `overlap.png`. Registration expects reviewed coordinates. The fit example converts a measured error into an XY correction. The strand example produces operations for one swing key.
+
+### Exercise the actual exporter
+
+Install [PSD2Live](https://github.com/tsunehimatoi/psd2live/releases) separately. Supply your installation path, its actual version and a new output directory.
+
+```sh
+pnpm test:e2e "/path/to/PSD2Live" 3.10.0 work/probe
+pnpm l2d validate-moc3 work/probe/rig/export_moc3 --json
+```
+
+This test creates disposable inputs, imports them through headless MCP, adds a physics-driven fringe, renders pose sheets and checks the exports. The fixture permits the specific internal deformer ID warnings described in [the export notes](references/standalone.md#export-and-inspect). Normal builds remain strict. You can also [run a real browser check](references/standalone.md#measure-a-turn) with Playwright.
+
+![Pinned ponytail root and measured displacement along the strand](assets/examples/hair-motion.webp)
+
+## What still needs an artist’s eye?
+
+The guides cover [16 rigging concepts](references/rigging-checks.md), [face and hair perspective](references/rig-patterns.md), [mouth and expression transitions](references/polish-playbook.md) and [viewer and video work](references/web-qa-and-video.md). A convincing side view takes iteration. A front view leaves unseen surfaces, wardrobe variations and joint shapes undetermined. Generated studies guide the rig. The original drawing sets the design.
+
+The editable project is `.psd2live`. Runtime output includes `.moc3`, textures, JSON and VTube Studio settings. Cubism Editor `.cmo3` authoring is outside the scope of this skill. Check face tracking, expressions and physics in the target app before delivery. The browser and manifest checks cannot certify desktop playback.
+
+## Development and credits
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check
+```
+
+The default check runs formatting and the JavaScript and Python unit suites. The real exporter and browser checks are separate because they need locally installed tools. Keep source artwork, models, logs and API credentials out of commits.
+
+Extracted from [shino369/kyoten-skills](https://github.com/shino369/kyoten-skills/tree/ceef271f61e490814b20ff392351c22cdd38a3ad/skills/creative/live2d-from-image). Distributed under the [MIT license](LICENSE). The seven illustrated studies are included for reference. This repository contains no E-chan model, third-party runtime binaries, model weights or cloud credentials. Check the terms of external tools and the rights to your input and output art separately.
