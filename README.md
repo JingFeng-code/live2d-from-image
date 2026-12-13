@@ -1,5 +1,7 @@
 # Live2D From Image
 
+**English** · [日本語](README.ja.md) · [繁體中文](README.zh-TW.md)
+
 An Agent Skill for turning character art into a rigged Live2D avatar. Start with a single illustration, separated PNGs or a layered PSD. Export a **Cubism 5 model** (`.moc3`), a **VTube Studio folder** and a **WebGL preview** with [PSD2Live](https://github.com/tsunehimatoi/psd2live).
 
 **[Try the live demo](https://shino369.github.io/live2d-from-image/)** · [Install the skill](#install-the-skill) · [Build a model](#take-one-path-through-the-pipeline) · [Download the video (MP4)](assets/showcase/live2d-from-image.mp4?raw=true)
@@ -40,7 +42,7 @@ Drag a slider to hold its value. Double-click it to release it, or choose **Rele
 
 To try your own movement, open **Controls**, select **Start camera** and look straight ahead. Choose **Center** to recalibrate. The demo loads a face tracker on demand and processes video on your device.
 
-E-chan’s reduced, single-outfit model is for the demo only. To test your own avatar, open the [Parameters panel](references/web-qa-and-video.md#parameter-sliders) in your exported WebGL preview.
+The demo uses a reduced, single-outfit E-chan model. **Lean** and **Start camera** are demo features. For your own model, include `web_ui` with `"sliders": true` in your export recipe. Open **Parameters** in the exported viewer to inspect [live values](references/web-qa-and-video.md#parameter-sliders), then switch back to **Controls** to try motions and expressions.
 
 ### Layer alignment
 

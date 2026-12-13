@@ -230,6 +230,13 @@ function makeEl(tag) {
 
 const VIEWER_IDS = [
   'stage',
+  'controls',
+  'controls-btn',
+  'gaze-hint',
+  'background',
+  'studio',
+  'focus',
+  'zoom',
   'clip',
   'expression',
   'toggles',
@@ -765,6 +772,7 @@ describe('verify_web', () => {
 
     // F11: inline JSON must escape HTML comment/script tokens
     expect(htmlText).not.toContain('<!--<script>');
+    expect(htmlText).toContain('<option value="">No motion clip</option>');
     expect(script).not.toBeNull();
 
     const { byId, doc, stub, restore } = await runViewer(
@@ -893,6 +901,11 @@ export class P2LPlayer {
       btn.onclick();
       expect(byId.params.hidden).toBe(false);
       expect(btn.getAttribute('aria-pressed')).toBe('true');
+      expect(byId.controls.hidden).toBe(true);
+      byId['controls-btn'].onclick();
+      expect(byId.controls.hidden).toBe(false);
+      expect(btn.getAttribute('aria-pressed')).toBe('false');
+      btn.onclick();
       btn.onclick();
       expect(byId.params.hidden).toBe(true);
 
@@ -957,6 +970,11 @@ export class P2LPlayer {
       byId['params-copy'].onclick();
       expect(byId['params-json'].value).toBe('{"ParamAngleX":12}');
 
+      angle.ondblclick();
+      byId['params-copy'].onclick();
+      expect(byId['params-json'].value).toBe('{}');
+      angle.value = '9';
+      angle.oninput();
       byId['params-reset'].onclick();
       expect(angle.value).toBe('0');
       expect(angleOut.textContent).toBe('0.00');
@@ -965,8 +983,10 @@ export class P2LPlayer {
       expect(stub.calls.params.some((p) => p[0] === 'ParamAngleX')).toBe(false);
 
       byId['auto-motion'].onchange({ target: { checked: false } });
+      expect(byId['gaze-hint'].hidden).toBe(true);
       byId.mouth.oninput({ target: { value: '0.5' } });
       byId['auto-motion'].onchange({ target: { checked: true } });
+      expect(byId['gaze-hint'].hidden).toBe(false);
       byId.mouth.oninput({ target: { value: '0.25' } });
       expect(stub.calls.behaviors).toEqual([0, 8, 7]);
       expect(stub.calls.lipSync).toEqual([0.5, 0.25]);
