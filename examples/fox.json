@@ -1,0 +1,26 @@
+{
+  "name": "Fox",
+  "mid_x": 490,
+  "tags": {
+    "hat_recovered": ["ear"],
+    "st_16_headwear": ["hair", "front"],
+    "st_01_tail": ["tail"]
+  },
+  "swings": [
+    {
+      "id": "ParamPlume",
+      "layers": ["st_01_tail"],
+      "degrees": 11,
+      "pivot": [0.1, 0.85],
+      "scale": 4
+    }
+  ],
+  "closed_stroke": {
+    "source": "st_10_mouth"
+  },
+  "face_rect": "140,0,700,680",
+  "order": [
+    ["st_00_back_hair", "st_06_neck"],
+    ["st_06_neck", "st_07_topwear"]
+  ]
+}

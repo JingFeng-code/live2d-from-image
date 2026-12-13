@@ -22,6 +22,14 @@ Alternatively, copy a clean checkout containing [SKILL.md](SKILL.md) into your a
 
 ## Take one path through the pipeline
 
+The [studio CLI](references/studio.md) connects a single PNG to the exporter, registers split and repaired Nano Banana layers, and checks a finished model against an approved turn. The commands below run from the skill directory. Use fresh output paths.
+
+```sh
+pnpm studio build front.png work/first --through /path/to/see-through --python /path/to/its/python --app /path/to/PSD2Live --version 3.10.0 --allow-deformer-renames
+```
+
+This path requires a working local See-through environment. Review the recovered layout, facial poses, warnings and physics before using the result. You can reuse the saved PSD when adjusting a rig. For a small account-free example with known layer IDs, run `pnpm fixture work/source` followed by `pnpm studio build work/source/parts.json work/probe --plan examples/studio.json --app /path/to/PSD2Live --allow-deformer-renames`.
+
 | What you have               | Where to start                                                                                                                                                                              |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | One illustration            | [Separate the layers](references/nano-banana-workflow.md). Choose local [See-through](https://github.com/shitagaki-lab/see-through) or obtain permission before sending art to Nano Banana. |
