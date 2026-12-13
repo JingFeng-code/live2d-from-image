@@ -702,6 +702,59 @@ def test_patch_web_viewer_escapes_html_script_and_comments(tmp_path: Path):
     assert "p2lReady" in text
 
 
+def test_vts_tracking_adds_only_missing_rigged_channels(tmp_path):
+    ids = ["ParamKnee", "ParamA", "ParamRoundU", "ParamO", "ParamE"]
+    _write_valid_moc3_package(tmp_path, param_ids=ids, vtube=True)
+    path = tmp_path / "hero.vtube.json"
+    row = {"Input": "Custom", "OutputLive2D": "ParamE"}
+    data = {"FileReferences": {"Model": "hero.model3.json"}, "ParameterSettings": [row], "Hotkeys": [1]}
+    path.write_text(json.dumps(data))
+    assert lp.add_vts_tracking(tmp_path) == ["ParamA", "ParamO", "ParamRoundU", "ParamKnee"]
+    first = path.read_bytes()
+    assert lp.add_vts_tracking(tmp_path) == []
+    assert path.read_bytes() == first
+    result = json.loads(first)
+    assert result["Hotkeys"] == [1]
+    settings = result["ParameterSettings"]
+    assert settings[0] == row
+    assert [p["Input"] for p in settings[1:]] == ["VoiceA", "VoiceO", "VoiceU", "FaceAngleY"]
+    knee = settings[-1]
+    assert knee["ClampInput"] and knee["ClampOutput"]
+    assert knee["InputRangeLower"] < knee["InputRangeUpper"] < 0
+    assert knee["OutputRangeLower"] > knee["OutputRangeUpper"] == 0
+
+
+def test_vts_tracking_skips_ambiguous_or_unmatched_exports(tmp_path):
+    assert lp.add_vts_tracking(tmp_path) == []
+    (tmp_path / "hero.vtube.json").write_text("{}")
+    assert lp.add_vts_tracking(tmp_path) == []
+    _write_valid_moc3_package(tmp_path, vtube=True)
+    assert lp.add_vts_tracking(tmp_path) == []
+    path = tmp_path / "hero.vtube.json"
+    path.write_text('{"ParameterSettings":[],"FileReferences":{"Model":"other.model3.json"}}')
+    assert lp.add_vts_tracking(tmp_path) == []
+    path.write_text('{"ParameterSettings":[],"FileReferences":{"Model":"hero.model3.json"}}')
+    model = tmp_path / "hero.model3.json"
+    original = model.read_text()
+    model.write_text(original.replace("hero.moc3", "other.moc3"))
+    assert lp.add_vts_tracking(tmp_path) == []
+    model.write_text(original)
+    (tmp_path / "hero.moc3").write_bytes(b"bad")
+    assert lp.add_vts_tracking(tmp_path) == []
+
+
+@pytest.mark.parametrize("bad", ["invalid", "{}"])
+def test_bad_vts_settings_reach_report(tmp_path, bad):
+    _write_valid_moc3_package(tmp_path, vtube=True)
+    path = tmp_path / "hero.vtube.json"
+    text = '{"FileReferences":{"Model":"hero.model3.json"},"ParameterSettings":[' + bad + ']}'
+    path.write_text(text)
+    check = {"ok": True, "issues": []}
+    lp.apply_vts_tracking(tmp_path, check)
+    assert not check["ok"] and check["issues"]
+    assert path.read_text() == text
+
+
 def test_optional_camera_in_export():
     for config in ({}, {"camera": False}):
         assert "getUserMedia" not in lp.build_web_viewer_html(config)
@@ -1229,6 +1282,10 @@ class FakeP2LClient:
             out_dir = Path(kwargs["output_directory"])
             if kwargs["target"] in ("moc3", "vtube-studio"):
                 _write_valid_moc3_package(out_dir, stem="demo", vtube=(kwargs["target"] == "vtube-studio"))
+            if kwargs["target"] == "vtube-studio":
+                (out_dir / "demo.moc3").write_bytes(_make_valid_moc3_bytes(["ParamA"]))
+                (out_dir / "demo.vtube.json").write_text(
+                    '{"FileReferences":{"Model":"demo.model3.json"},"ParameterSettings":[]}')
             if kwargs["target"] == "web":
                 (out_dir / "index.html").write_text("<html>old</html>", encoding="utf-8")
             res: dict = {"exported": kwargs["target"]}
@@ -1493,7 +1550,7 @@ def test_run_p2l_pipeline_ephemeral_port_redaction_extra_poses_and_modes(tmp_pat
     expr_path = tmp_path / "exprs.json"
     expr_path.write_text(json.dumps([{"id": "exp_1", "name": "E1", "entries": []}]), encoding="utf-8")
     post_rig_path = tmp_path / "post_rig.json"
-    post_rig_path.write_text(json.dumps({"web_ui": {"title": "Hero", "toggles": []}}), encoding="utf-8")
+    post_rig_path.write_text(json.dumps({"vts_tracking": True, "web_ui": {"title": "Hero", "toggles": []}}), encoding="utf-8")
     # F11: 4 extra poses + 6 defaults = 10 -> must APPEND (keep ParamMouthOpenY=1.0 & head turns!) and chunk into 2 pages
     extra_poses = tmp_path / "extra.json"
     extra_poses.write_text(json.dumps([{"ParamAngleX": 10.0}] * 4), encoding="utf-8")
@@ -1571,6 +1628,9 @@ def test_run_p2l_pipeline_ephemeral_port_redaction_extra_poses_and_modes(tmp_pat
         wait_fn=lambda *a, **kw: None,
         client_factory=capture_client,
     )
+    assert report["vts_validation"]["added_mappings"] == ["ParamA"]
+    native = json.loads((out_dir / "export_vtube-studio/demo.vtube.json").read_bytes())
+    assert native["ParameterSettings"][0]["Input"] == "VoiceA"
     # F7: default port=0 picks a real ephemeral port > 0
     assert seen_ports[0] > 0
     # F10: bearer token redacted from logs on disk
