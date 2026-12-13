@@ -42,19 +42,21 @@ PowerShell (`cmd.exe` has no functions, so use PowerShell or Git Bash):
 
 ```powershell
 $L2D_PY = 'C:\absolute\path\to\live2d-from-image\scripts\live2d_pipeline.py'
-function l2d { uv run --no-project --no-config --no-build --exclude-newer P7D --python 3.12 --with pillow==13.0.0 --with numpy==2.5.5 --with scipy==1.18.1 --with psd-tools==1.27.0 --with attrs==26.1.0 python -I $L2D_PY @args }
+function l2d { uv run --no-project --no-config --no-build --exclude-newer P7D --python 3.12 --with pillow==13.0.0 --with numpy==2.5.5 --with opencv-python-headless==5.1.0.95 --with scipy==1.18.1 --with psd-tools==1.27.0 --with attrs==26.1.0 python -I $L2D_PY @args }
 ```
 
 bash / zsh / Git Bash:
 
 ```bash
 L2D_PY="/absolute/path/to/live2d-from-image/scripts/live2d_pipeline.py"
-l2d() { uv run --no-project --no-config --no-build --exclude-newer P7D --python 3.12 --with pillow==13.0.0 --with numpy==2.5.5 --with scipy==1.18.1 --with psd-tools==1.27.0 --with attrs==26.1.0 python -I "$L2D_PY" "$@"; }
+l2d() { uv run --no-project --no-config --no-build --exclude-newer P7D --python 3.12 --with pillow==13.0.0 --with numpy==2.5.5 --with opencv-python-headless==5.1.0.95 --with scipy==1.18.1 --with psd-tools==1.27.0 --with attrs==26.1.0 python -I "$L2D_PY" "$@"; }
 ```
 
-`--no-build` installs wheels only (all five packages have them for Python 3.12 on macOS, Linux, and Windows). `--exclude-newer P7D` makes uv ignore files uploaded in the last 7 days, so a file added later to a pinned release is not picked up; it needs uv 0.9.17 or later (`uv --version`). `--no-config` also skips your own uv settings, such as a private index. In PowerShell, quote comma-separated flags (`--rect '0,0,100,100'`, `--face-rect '200,40,700,600'`); bare commas are parsed as arrays and split into separate arguments.
+`--no-build` installs wheels only. `--exclude-newer P7D` makes uv ignore files uploaded in the last 7 days, so a file added later to a pinned release is not picked up; it needs uv 0.9.17 or later (`uv --version`). `--no-config` also skips your own uv settings, such as a private index. In PowerShell, quote comma-separated flags (`--rect '0,0,100,100'`, `--face-rect '200,40,700,600'`); bare commas are parsed as arrays and split into separate arguments.
 
 ## Choose the Right Mode
+
+For unaligned PSD or PNG layers, follow [NB3 registration](references/nb3-parts.md). Use `pnpm l2d nb3-sheet` to prepare the map, then `pnpm l2d nb3-import` to align layers and recover original colours. Inspect source paths and use a fresh output directory. Open the [live Parameters panel](references/web-qa-and-video.md#parameter-sliders) to check the rig.
 
 Inspect hidden PSD groups, existing variants and older clean parts before decomposing anything.
 For layered extraction, face matrices, depth maps or missing surfaces, start with the
@@ -195,3 +197,5 @@ From a standalone clone, run `pnpm install --frozen-lockfile` and both suites at
 pnpm test:coverage
 pnpm test:python:live2d
 ```
+
+⭐ Found this helpful? Star [shino369/live2d-from-image](https://github.com/shino369/live2d-from-image).

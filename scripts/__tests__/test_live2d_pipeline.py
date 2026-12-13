@@ -233,6 +233,24 @@ def test_reproject_visible_pixels_replaces_unoccluded_and_preserves_occluded():
     assert out[35, 20, 3] == 255
 
 
+def test_reproject_visible_pixels_can_keep_the_silhouette_sharp():
+    orig = np.zeros((40, 40, 4), dtype=np.uint8)
+    orig[5:35, 5:35] = (200, 50, 10, 255)
+    layer = np.zeros((40, 40, 4), dtype=np.uint8)
+    layer[5:35, 5:35] = (20, 40, 220, 255)
+    occluder = np.zeros((40, 40), dtype=bool)
+    occluder[0:12, :] = True
+
+    soft = lp.reproject_visible_pixels(layer, (0, 0, 40, 40), orig, occluder)
+    sharp = lp.reproject_visible_pixels(layer, (0, 0, 40, 40), orig, occluder, feather_occluders_only=True)
+
+    assert tuple(soft[34, 20, :3]) != (200, 50, 10)  # See-through default: the outline keeps some layer RGB
+    assert tuple(sharp[34, 20, :3]) == (200, 50, 10)  # silhouette edge: source pixels only
+    assert tuple(sharp[6, 20, :3]) == (20, 40, 220)  # behind the occluder: the layer's own pixels
+    assert 20 < sharp[16, 20, 0] < 200  # feathered towards the occluder
+    assert tuple(sharp[30, 20, :3]) == (200, 50, 10)
+
+
 def test_split_eyes_and_brows_front_three_quarter_and_warnings(tmp_path: Path):
     # Front-facing eyes + tiny noise speck
     img = np.zeros((100, 200, 4), dtype=np.uint8)
@@ -682,6 +700,35 @@ def test_patch_web_viewer_escapes_html_script_and_comments(tmp_path: Path):
     assert "\\u003c!--\\u003cscript\\u003e" in text
     assert "P2LPlayer.create" in text
     assert "p2lReady" in text
+
+
+def test_web_viewer_should_carry_the_slider_panel_and_its_config():
+    text = lp.build_web_viewer_html({"sliders": {"groups": {"Outfit": ["ParamOutfit"]}, "hide": ["ParamX"]}})
+
+    for marker in ('id="params-btn"', 'id="params"', 'id="auto-motion"', 'id="params-reset"', 'id="physics-reset"',
+                   'id="params-copy"', 'id="params-json"', "parameterRanges", "globalThis.p2lPlayer"):
+        assert marker in text
+    assert '"groups": {"Outfit": ["ParamOutfit"]}' in text
+    # verify_web.mjs counts .toggle-btn as toggles: the panel's own buttons must not use that class
+    assert text.count('class="toggle-btn"') == 0 and text.count('class="panel-btn"') == 4
+    assert "<script" in lp.build_web_viewer_html({"sliders": True})
+
+
+@pytest.mark.parametrize(
+    "sliders,fragment",
+    [
+        ("yes", "web_ui.sliders must be"),
+        ({"group": {}}, "web_ui.sliders must be"),
+        ({"groups": []}, "groups"),
+        ({"groups": {"Eye": "ParamEyeLOpen"}}, "groups"),
+        ({"groups": {"Eye": [1]}}, "groups"),
+        ({"hide": "ParamX"}, "hide"),
+        ({"hide": [1]}, "hide"),
+    ],
+)
+def test_web_viewer_should_reject_a_bad_slider_config(sliders, fragment):
+    with pytest.raises(ValueError, match=fragment):
+        lp.build_web_viewer_html({"sliders": sliders})
 
 
 def test_validate_moc3_dir_strict_checks(tmp_path: Path):
