@@ -8,7 +8,7 @@ An Agent Skill for turning character art into a rigged Live2D avatar. Start with
 
 This 30-second demo follows E-chan through layer separation, alignment, reconstruction and rigging. Alternate outfits and raised hands use additional artwork.
 
-https://github.com/user-attachments/assets/22a24743-1f75-4d90-bfab-a8bd09a9202b
+https://github.com/user-attachments/assets/6ab5c630-941a-4c68-ab14-23e2f418ec45
 
 Japanese narration by the [kyoten-voice](https://github.com/shino369/kyoten-skills/tree/main/hooks/kyoten-voice) plugin using Drama-3-Japanese and the default `echan` voice.
 
@@ -32,11 +32,15 @@ Alternatively, copy a clean checkout containing [SKILL.md](SKILL.md) into your a
 
 ### Live parameters in the WebGL preview
 
-[Open E-chan’s live demo](https://shino369.github.io/live2d-from-image/) and select **Parameters**. Move your pointer or drag across the stage to see the angle sliders follow her head turns. Drag a slider to hold a pose, then choose **Release all** to resume tracking.
+[Open the E-chan v2.1 demo](https://shino369.github.io/live2d-from-image/), choose **Full body**, then select **Lean** and open **Parameters**. Watch `ParamAngleZ` change as her head tilts. Her shoulders follow a beat later, which you can see in `ParamBodyAngleZ`.
 
-[![E-chan in the full-body WebGL preview with live angle and eye sliders. Open the interactive demo.](assets/showcase/web-preview.webp)](https://shino369.github.io/live2d-from-image/)
+Drag a slider to hold its value. Double-click it to release it, or choose **Release all** to clear every override.
 
-The demo uses a reduced, single-outfit model. To test your own avatar, open the [Parameters panel](references/web-qa-and-video.md#parameter-sliders) in your exported WebGL preview.
+[![E-chan leans from side to side as the head and body angle sliders move in the WebGL preview. Open the interactive demo.](assets/showcase/web-preview.webp)](https://shino369.github.io/live2d-from-image/)
+
+To try your own movement, open **Controls**, select **Start camera** and look straight ahead. Choose **Center** to recalibrate. The demo loads a face tracker on demand and processes video on your device.
+
+E-chan’s reduced, single-outfit model is for the demo only. To test your own avatar, open the [Parameters panel](references/web-qa-and-video.md#parameter-sliders) in your exported WebGL preview.
 
 ### Layer alignment
 
