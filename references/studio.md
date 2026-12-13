@@ -46,14 +46,14 @@ pnpm studio nb3 art/job.json work/batch
 pnpm studio nb3 art/job.json work/online --adapter /trusted/path/to/nb3-adapter
 ```
 
+`pnpm studio nb3` without an adapter works offline when all files are supplied. For missing outputs it writes a request and stops. Only `pnpm studio nb3` accepts `--adapter`. Choose a trusted executable for your image service, review the upload scope and confirm the cost before invoking it. There is no bundled cloud client. The CLI calls the executable with one absolute JSON request path and the fresh output directory as its working directory. A split request contains `mode`, `prompt`, `input`, and `outputs` with `file` and `description`. A repair contains `mode`, `input`, `reference`, `mask`, `prompt`, and `output`. Write one full-size transparent PNG per requested path and return zero on success. Credentials stay with the adapter. A repair is composited only inside the mask. Save raw returns for review. The CLI writes a reusable parts map, composite, overlap mask and registration metrics. Use `pnpm rig register` for reviewed crops with explicit origins.
+
 The three-image study ends at registration. Before building, create a complete map in a fresh directory. Copy the reference and approved layers from each pass into it. Give the PNGs distinct names, update each layer's `file`, and combine the layers into one `parts.json` in paint order. Include the body, neck, mouth, and separate left and right eye whites, irises, lashes and brows. Remove duplicate hair and empty backgrounds. Inspect the composite and overlap mask before running the second command.
 
 ```sh
 pnpm rig register art/complete/parts.json work/review
 pnpm studio build art/complete/parts.json work/avatar --app /tools/PSD2Live --allow-deformer-renames
 ```
-
-The first command works offline when all files are supplied. For missing outputs it writes a request and stops. The second requires an explicitly chosen executable for your image service. Review it, the upload scope and the cost first. There is no bundled cloud client. The CLI calls the executable with one absolute JSON request path and the fresh output directory as its working directory. A split request contains `mode`, `prompt`, `input`, and `outputs` with `file` and `description`. A repair contains `mode`, `input`, `reference`, `mask`, `prompt`, and `output`. Write one full-size transparent PNG per requested path and return zero on success. Credentials stay with the adapter. A repair is composited only inside the mask. Save raw returns for review. The CLI writes a reusable parts map, composite, overlap mask and registration metrics. Use `pnpm rig register` for reviewed crops with explicit origins.
 
 ## Finished-model regression
 
