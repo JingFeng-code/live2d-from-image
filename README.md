@@ -2,7 +2,7 @@
 
 An Agent Skill for turning character art into a rigged Live2D avatar. Start with a single illustration, separated PNGs or a layered PSD. Export a **Cubism 5 model** (`.moc3`), a **VTube Studio folder** and a **WebGL preview** with [PSD2Live](https://github.com/tsunehimatoi/psd2live).
 
-[Install the skill](#install-the-skill) · [Build a model](#take-one-path-through-the-pipeline) · [Download the demo (MP4)](assets/showcase/live2d-from-image.mp4?raw=true)
+**[Try the live demo](https://shino369.github.io/live2d-from-image/)** · [Install the skill](#install-the-skill) · [Build a model](#take-one-path-through-the-pipeline) · [Download the video (MP4)](assets/showcase/live2d-from-image.mp4?raw=true)
 
 ## From illustration to rigged model
 
@@ -32,9 +32,11 @@ Alternatively, copy a clean checkout containing [SKILL.md](SKILL.md) into your a
 
 ### Live parameters in the WebGL preview
 
-Open the [Parameters panel](references/web-qa-and-video.md#parameter-sliders) and move the pointer over the model. The sliders and values update as E-chan turns her head. Drag a slider to hold a pose while the hair and sleeves settle.
+[Open E-chan’s live demo](https://shino369.github.io/live2d-from-image/) and select **Parameters**. Move your pointer or drag across the stage to see the angle sliders follow her head turns. Drag a slider to hold a pose, then choose **Release all** to resume tracking.
 
-![Full-body WebGL preview of E-chan in an oversized shirt with both sleeve paws raised. The angle and eye sliders follow her head turns.](assets/showcase/web-preview.webp)
+[![E-chan in the full-body WebGL preview with live angle and eye sliders. Open the interactive demo.](assets/showcase/web-preview.webp)](https://shino369.github.io/live2d-from-image/)
+
+The demo uses a reduced, single-outfit model. To test your own avatar, open the [Parameters panel](references/web-qa-and-video.md#parameter-sliders) in your exported WebGL preview.
 
 ### Layer alignment
 
@@ -104,4 +106,6 @@ pnpm check
 
 [CI](.github/workflows/ci.yml) runs formatting, the JavaScript and Python unit suites and an offline registration test on Windows and Linux. The real exporter and browser checks are separate because they need locally installed tools. Keep source artwork, models, logs and API credentials out of commits.
 
-Extracted from [shino369/kyoten-skills](https://github.com/shino369/kyoten-skills/tree/ceef271f61e490814b20ff392351c22cdd38a3ad/skills/creative/live2d-from-image). Distributed under the [MIT license](LICENSE). The seven illustrated studies are included for reference. This repository contains no E-chan model, third-party runtime binaries, model weights or cloud credentials. Check the terms of external tools and the rights to your input and output art separately.
+The skill was extracted from [shino369/kyoten-skills](https://github.com/shino369/kyoten-skills/tree/ceef271f61e490814b20ff392351c22cdd38a3ad/skills/creative/live2d-from-image) and is distributed under the [MIT license](LICENSE). The seven illustrated studies are included for reference. Check the terms of external tools and the rights to your input and output art separately.
+
+E-chan’s character, artwork and demo model are excluded from the skill’s MIT license. The `gh-pages` branch hosts the [web demo and its license notices](https://shino369.github.io/live2d-from-image/NOTICE.txt). The skill does not include E-chan’s editable project or VTube Studio files.
