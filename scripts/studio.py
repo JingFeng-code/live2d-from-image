@@ -476,7 +476,7 @@ def nb3(args):
     for row in rows:
         name = row["id"]
         image = load_image(out,"split_"+name+".png")
-        require(image.size==ref.size,"NB3 needs full-canvas layers")
+        require(image.size==ref.size and image.getbbox(),"NB3 needs nonempty full-canvas layers")
         if "repair" in row:
             patch = row["repair"]
             mask = load_image(out,"mask_"+name+".png").convert("L")
@@ -487,6 +487,8 @@ def nb3(args):
                     output="fill_"+name+".png"))
             fill = load_image(out,"fill_"+name+".png")
             require(fill.size==image.size, "Completion changed canvas")
+            require(ImageChops.multiply(fill.getchannel("A"),mask).getbbox(),
+                    "No visible repair inside mask")
             image = Image.composite(fill,image,mask)
         row["file"]="part_"+name+".png"
         image.save(out/row["file"])

@@ -302,6 +302,22 @@ def test_cloud_contract(tmp_path,monkeypatch):
     assert run("lost")==2 and len(calls)==4
 
 
+def test_empty_generated_repair_never_erases_ink(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    Image.new("RGBA",(8,8),"red").save(tmp_path/"ref.png")
+    mask=Image.new("L",(8,8))
+    mask.paste(255,(2,2,6,6))
+    mask.save(tmp_path/"mask.png")
+    plan=write(tmp_path/"plan.json",dict(reference="ref.png",layers=[
+        dict(id="neck",file="ref.png",repair=dict(mask="mask.png",description="extend"))]))
+    def empty(out,job,key):
+        Image.new("RGBA",(8,8)).save(out/job["output"])
+    monkeypatch.setattr(s,"os",SimpleNamespace(environ={}))
+    monkeypatch.setattr(s,"gemini",empty)
+    assert s.main(["nb3",str(plan),str(tmp_path/"run"),"--gemini"])==2
+    assert not (tmp_path/"run/part_neck.png").exists()
+
+
 @pytest.mark.parametrize("repair",[
     dict(mask="missing.png",description="root"),
     dict(mask="mask.png",description=" "),
