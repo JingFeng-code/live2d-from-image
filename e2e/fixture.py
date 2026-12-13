@@ -36,6 +36,16 @@ def make_fixture(folder):
     shape("mouth","mouth open",(343,454,425,504),"#f58b88")
     shape("fringe","hair front",(152,76,616,217),"#9689cc")
     ref.save(folder/"front.png")
+    # Synthesize a cut-off neck and its missing region for recovery tests.
+    partial = Image.new("RGBA",ref.size)
+    ImageDraw.Draw(partial).rectangle((322,540,446,635),fill="#f2bca5",outline=ink,width=5)
+    partial.save(folder/"partial.png")
+    mask = Image.new("L",ref.size)
+    ImageDraw.Draw(mask).rectangle((310,450,460,559),fill=255)
+    mask.save(folder/"mask.png")
+    job = dict(reference="front.png",layers=[dict(id="neck",file="partial.png",
+        repair=dict(mask="mask.png",description="Extend this neck straight up under the chin to y=46% of canvas height. Match its existing outline. No head or clothing."))])
+    (folder/"repair.json").write_text(json.dumps(job,indent=2))
     (folder/"parts.json").write_text(json.dumps(dict(name="probe",reference="front.png",layers=rows),indent=2))
 
 

@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm fixture work/source
+      - run: pnpm studio nb3 work/source/parts.json work/replay
+      - name: Check offline registration
+        run: |
+          node -e "const r=require('./work/replay/summary.json');if(!r.ok||r.iou!==1||r.rgb_mae!==0)process.exit(1)"
+      - run: pnpm rig fit examples/eye-fit.json
+      - run: pnpm rig swing examples/strand.json
