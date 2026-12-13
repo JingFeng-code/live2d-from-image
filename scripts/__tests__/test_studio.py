@@ -57,6 +57,14 @@ def test_visual_motion_regressions(tmp_path):
         dict(driver=0,vertices=stable),dict(driver=.5,vertices=moved)]))
     report=s.compare(tmp_path,tmp_path/'turns.png',dict(root_tip=[0,2],min_relative_motion=1))
     assert report['max_travel_px']>20 and not report['ok']
+    assert not s.compare(tmp_path,tmp_path/'turns.png',dict(attachment=[0,1,2],min_local_px=1))['ok']
+    frames=[dict(driver=i/4,yaw=y,vertices=[0,0,10,0,i,10]) for i,y in enumerate([0,1,0,-1,0])]
+    write(tmp_path/'trace.json',dict(fps=60,triangles=[0,1,2],frames=frames))
+    result=s.compare(tmp_path,tmp_path/'turns.png',dict(root_tip=[0,2],min_return_px=5))
+    assert result["return_px"]==4 and not result["ok"]
+    frames[-1]["yaw"]=1
+    write(tmp_path/'trace.json',dict(fps=60,triangles=[0,1,2],frames=frames))
+    assert s.compare(tmp_path,tmp_path/'turns.png',dict(root_tip=[0,2]))["return_px"]==2
     with pytest.raises(ValueError):
         s.compare(tmp_path,tmp_path/'turns.png',dict(root_tip=[0,-1]))
 
@@ -157,13 +165,22 @@ def test_build_registered_map_and_strict_losses(tmp_path,monkeypatch):
     def export(**args):
         assert args["layout_path"].is_file()
         return dict(moc3_validation={"ok":True},vts_validation={"ok":True},
-                    exports={"web":{"ok":True}},post_rig_summary={"warnings":[]},
+                    exports={"web":{"ok":True},"moc3":dict(ok=True,result=dict(losses=[
+                        dict(object="iris",handling="approximated",note="keyform grid")]))},
+                    post_rig_summary={"warnings":[]},
                     export_losses=dict(total_dropped=1,deformer_id_warnings=1,total_approximated=2))
     monkeypatch.setattr(s.pipeline,"run_p2l_pipeline",export)
     assert s.main(["build",str(source),str(tmp_path/"bad")])==2
     profile=write(tmp_path/"opts.json",dict(presets=False))
     assert s.main(["build",str(source),str(tmp_path/"output"),"--plan",str(profile)])==1
     assert s.main(["build",str(source),str(tmp_path/"rename"),"--plan",str(profile),"--allow-deformer-renames"])==0
+    write(profile,dict(presets=False,strict_grids=True,compact_310=True))
+    assert s.main(["build",str(source),str(tmp_path/"strict"),"--plan",str(profile),"--allow-deformer-renames"])==1
+    assert s.read(tmp_path/"strict/summary.json")["grids"]["moc3"]==["iris"]
+    write(source,dict(reference="ref.png",layers=[dict(id=k,file="ref.png") for k in ["body","cover"]]))
+    write(profile,dict(presets=False,min_visible={"body":.1}))
+    assert s.main(["build",str(source),str(tmp_path/"hidden"),"--plan",str(profile)])==1
+    assert s.read(tmp_path/"hidden/summary.json")["hidden"]==["body"]
 
 
 def test_single_image_runs_local_extractor_or_reuses_psd(tmp_path,monkeypatch):
@@ -214,3 +231,103 @@ def test_exporter_startup_failure_is_a_tool_error(tmp_path,monkeypatch,capsys):
     assert s.main(["build",str(source),str(tmp_path/"out"),"--plan",str(profile)])==2
     assert "PSD2Live exited before readiness" in capsys.readouterr().err
     assert not (tmp_path/"out/summary.json").exists()
+
+
+def test_compensate_parent_motion():
+    import numpy as np
+    rest=np.array([[0.,0.],[2.,0.],[1.,4.]])
+    turn=rest@np.array([[0.,2.],[-2.,0.]])+10
+    assert s.local_travel(np.stack([rest,turn]),[0,1,2])==pytest.approx(0)
+    turn[2,0]+=6
+    assert s.local_travel(np.stack([rest,turn]),[0,1,2])==pytest.approx(3)
+
+
+def test_visibility_detects_occlusion(tmp_path):
+    for name,color in [('base','red'),('cap','blue')]:
+        Image.new('RGBA',(8,8),color).save(tmp_path/(name+'.png'))
+    rows=[dict(id=k,tags=['hair'],rect=dict(left=0,top=0,width=8,height=8),
+               image=dict(path=k+'.png')) for k in ['base','cap']]
+    assert s.visibility(rows,tmp_path,{'base':.1})['base']==0
+    rows[1]['opacity']=.5
+    assert s.visibility(rows,tmp_path,{'base':.1})['base']==pytest.approx(.5,abs=.01)
+    rows[1]["rect"]["left"]=9
+    assert s.visibility(rows,tmp_path,{'base':.1})['base']==1
+
+
+def test_provider_refuses_empty_key(tmp_path):
+    with pytest.raises(ValueError,match='GEMINI'):
+        s.gemini(tmp_path,{},'')
+
+
+def test_sample_fit():
+    samples=[[[0,0],[2,0],[1,1]],[[0,0],[2,0],[2,1]],
+             [[0,0],[2,0],[1,2]],[[5,4],[5,8],[1,8]]]
+    assert s.fit(s.calibrate(dict(samples=samples,steps=[.1,.1])))['delta']==pytest.approx([.05,.05])
+
+
+def test_cloud_contract(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    image=Image.new("RGBA",(8,8),"red")
+    image.putpixel((0,0),(0,0,0,0))
+    image.save(tmp_path/"ref.png")
+    Image.new("L",image.size,255).save(tmp_path/"mask.png")
+    data=s.base64.b64encode((tmp_path/"ref.png").read_bytes()).decode()
+    plan=write(tmp_path/"job.json",dict(reference="ref.png",layers=[
+        dict(id="lock",description="curl",repair=dict(mask="mask.png",description="root"))]))
+    calls=[]
+    class Mock:
+        status=200
+        def __init__(self,host,timeout):
+            assert host=="generativelanguage.googleapis.com"
+        def request(self,method,path,body,headers):
+            assert method=="POST" and headers["x-goog-api-key"]=="test"
+            calls.append(json.loads(body))
+        def getresponse(self):
+            return self
+        def read(self):
+            return json.dumps(dict(steps=[dict(type="model_output",content=[dict(type="image",data=data)])]))
+        def close(self):
+            pass
+    monkeypatch.setattr(s,"os",SimpleNamespace(environ={"GEMINI_API_KEY":"test"}))
+    monkeypatch.setattr(s.http.client,"HTTPSConnection",Mock)
+    def run(name):
+        return s.main(["nb3",str(plan),str(tmp_path/name),"--gemini"])
+    assert run("ok")==0
+    assert [len(c["input"]) for c in calls]==[2,4] and not any(c["store"] for c in calls)
+    Mock.status=302
+    assert run("redirect")==2
+    def interrupted(self):
+        raise OSError()
+    Mock.getresponse=interrupted
+    assert run("lost")==2 and len(calls)==4
+
+
+def test_empty_generated_repair_never_erases_ink(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    Image.new("RGBA",(8,8),"red").save(tmp_path/"ref.png")
+    mask=Image.new("L",(8,8))
+    mask.paste(255,(2,2,6,6))
+    mask.save(tmp_path/"mask.png")
+    plan=write(tmp_path/"plan.json",dict(reference="ref.png",layers=[
+        dict(id="neck",file="ref.png",repair=dict(mask="mask.png",description="extend"))]))
+    def empty(out,job,key):
+        Image.new("RGBA",(8,8)).save(out/job["output"])
+    monkeypatch.setattr(s,"os",SimpleNamespace(environ={}))
+    monkeypatch.setattr(s,"gemini",empty)
+    assert s.main(["nb3",str(plan),str(tmp_path/"run"),"--gemini"])==2
+    assert not (tmp_path/"run/part_neck.png").exists()
+
+
+@pytest.mark.parametrize("repair",[
+    dict(mask="missing.png",description="root"),
+    dict(mask="mask.png",description=" "),
+    dict(mask="mask.png",file="missing.png"),
+])
+def test_bad_repair_prevents_first_paid_split(tmp_path,monkeypatch,repair):
+    Image.new("RGBA",(8,8),"red").save(tmp_path/"ref.png")
+    Image.new("L",(8,8),255).save(tmp_path/"mask.png")
+    plan=write(tmp_path/"job.json",dict(reference="ref.png",layers=[
+        dict(id="hair",description="hair"),dict(id="arm",file="ref.png",repair=repair)]))
+    monkeypatch.setattr(s,"os",None)
+    assert s.main(["nb3",str(plan),str(tmp_path/"run"),"--gemini"])==2
+    assert not (tmp_path/"run/split.json").exists()

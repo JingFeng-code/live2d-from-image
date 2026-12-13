@@ -1,5 +1,7 @@
 {
   "name": "Fox",
+  "compact_310": true,
+  "min_visible": { "st_06_neck": 0.02 },
   "mid_x": 490,
   "tags": {
     "hat_recovered": ["ear"],
