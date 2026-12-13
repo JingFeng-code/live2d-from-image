@@ -142,6 +142,11 @@ def test_validate_binary_selected_by_manifest(tmp_path):
     (tmp_path / "hero.moc3").rename(tmp_path / "other.moc3")
     missing = lp.validate_moc3_dir(tmp_path)
     assert not missing["ok"] and missing["moc3"] is None
+    path = tmp_path/"hero.model3.json"
+    doc = json.loads(path.read_text())
+    doc["FileReferences"]["Moc"] = "exp.json"
+    path.write_text(json.dumps(doc))
+    assert not lp.validate_moc3_dir(tmp_path)["ok"]
 
 
 def test_require_parameter_table_for_physics_output(tmp_path):
@@ -149,6 +154,19 @@ def test_require_parameter_table_for_physics_output(tmp_path):
     report = lp.validate_moc3_dir(tmp_path)
     assert not report["ok"]
     assert any("parameter table" in issue for issue in report["issues"])
+
+
+@pytest.mark.parametrize("key", ["Moc", "Physics"])
+def test_manifest_references_must_survive_a_move(tmp_path, key):
+    _write_valid_moc3_package(tmp_path)
+    path = tmp_path / "hero.model3.json"
+    doc = json.loads(path.read_text())
+    refs = doc["FileReferences"]
+    refs[key] = str(tmp_path / refs[key])
+    path.write_text(json.dumps(doc))
+    result = lp.validate_moc3_dir(tmp_path)
+    assert not result["ok"]
+    assert refs[key] in result["model3"]["missing_files"]
 
 
 @pytest.mark.parametrize("prefix", ["../original", r"..\original", "/absolute", "C:drive"])

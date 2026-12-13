@@ -44,7 +44,7 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 import numpy as np
@@ -819,11 +819,6 @@ def validate_moc3_dir(moc3_dir: Path, *, require_vtube_json: bool = False) -> di
             moc_ref = refs.get("Moc")
             if isinstance(moc_ref, str) and moc_ref:
                 referenced.append(moc_ref)
-                selected = (m3_path.parent / moc_ref).resolve()
-                if selected in moc_files:
-                    moc_param_ids = inspect_binary(selected)
-                else:
-                    issues.append("FileReferences.Moc does not select an in-package .moc3")
             else:
                 issues.append("model3.json missing FileReferences.Moc")
             textures = [t for t in _as_list(refs.get("Textures")) if isinstance(t, str)]
@@ -849,9 +844,18 @@ def validate_moc3_dir(moc3_dir: Path, *, require_vtube_json: bool = False) -> di
 
             missing_files: list[str] = []
             for rel_ref in referenced:
+                if PureWindowsPath(rel_ref).anchor:
+                    issues.append("FileReferences paths must be relative to the manifest")
+                    missing_files.append(rel_ref)
+                    continue
                 cand = (m3_path.parent / rel_ref).resolve()
                 if not cand.is_relative_to(root_resolved) or not cand.is_file():
                     missing_files.append(rel_ref)
+                elif rel_ref == moc_ref:
+                    if cand in moc_files:
+                        moc_param_ids = inspect_binary(cand)
+                    else:
+                        issues.append("FileReferences.Moc does not select an in-package .moc3")
             if missing_files:
                 issues.append(f"model3.json missing referenced files: {', '.join(missing_files)}")
 
