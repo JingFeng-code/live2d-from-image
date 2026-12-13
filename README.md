@@ -8,6 +8,8 @@ The six layers above match 99.83% of the original silhouette by intersection ove
 
 ## Install the skill
 
+Already have separated art? Use [NB3 registration](references/nb3-parts.md) to inspect a PSD or PNG folder, align layers with ECC or landmarks, and restore visible source pixels. The [Parameters panel](references/web-qa-and-video.md#parameter-sliders) displays live values and supports manual poses.
+
 For a runnable example, follow the [studio guide](references/studio.md). It covers offline layer replay, optional paid Nano Banana 3 splitting and masked repair, attachment motion, visibility checks and PSD2Live 3.10 export diagnostics. [CI](.github/workflows/ci.yml) runs offline tests and a synthetic registration round trip on Windows and Linux. Native export and live API checks run separately.
 
 Run this in a project where you want to use the skill. Choose your agent in the installer.
