@@ -1,16 +1,36 @@
 # Live2D From Image
 
-An Agent Skill for turning character art into a rigged Live2D avatar. Start with a single illustration, separated PNGs or a layered PSD. Export a **Cubism 5 model**, a **VTube Studio folder** and a **WebGL preview** with [PSD2Live](https://github.com/tsunehimatoi/psd2live).
+**Turn one illustration into a Live2D avatar. Yes, even the twintails have physics.**
 
-![A six-layer study of E-chan alongside the original illustration](assets/examples/layers.webp)
+[![E-chan turns, blushes and winks in three outfits. Select the animation to watch the showcase.](assets/showcase/echan.webp)](assets/showcase/live2d-from-image.mp4)
 
-The six layers above match 99.83% of the original silhouette by intersection over union. Look closely at the curls. Two layers contain the same strands. Move the fringe and the duplicate appears. This skill walks an agent through finding problems like this before they become rigging problems.
+**[▶ Watch E-chan come to life in 30 seconds](assets/showcase/live2d-from-image.mp4)** · [Download MP4](assets/showcase/live2d-from-image.mp4?raw=true) · [Install the skill](#install-the-skill)
+
+Start with **one illustration**. This Agent Skill guides your coding agent through separating the art, drawing what’s hidden, rigging the model and checking it in motion. [PSD2Live](https://github.com/tsunehimatoi/psd2live) exports a **Cubism 5 `.moc3`**, a **VTube Studio package** and a **WebGL preview**.
+
+Watch her hair catch up as she turns. At **0:22**, she bows and the hem of her shirt keeps swaying as she straightens up. At **0:28**, she winks right at you.
+
+<details>
+<summary>How we made the demo · English guide to the Japanese narration</summary>
+
+| Time | What to watch for                                                                 |
+| ---- | --------------------------------------------------------------------------------- |
+| 0:00 | “Hey, watch this!” E-chan starts as a still illustration.                         |
+| 0:02 | Nano Banana 3 separates the drawing into layers.                                  |
+| 0:06 | The layers line up with the source. Look closely at the curls.                    |
+| 0:10 | Missing hair gets drawn in behind the visible strands.                            |
+| 0:13 | The pieces come back together.                                                    |
+| 0:15 | “My hair and ears are so fluffy!” The mesh follows the head turn.                 |
+| 0:19 | The rig moves, and the Cubism model and VTube Studio files are ready for testing. |
+| 0:22 | The close-up shows how the knees and shirt hem respond to a bow.                  |
+| 0:25 | “Hehe, am I cute?” E-chan raises her hands.                                       |
+| 0:28 | “Here’s a wink!” Scan the QR code to open this repository.                        |
+
+The demo uses extra art for alternate outfits and raised hands, plus manual corrections. We made the Japanese voice separately with [kyoten-voice](https://github.com/shino369/kyoten-skills/tree/main/hooks/kyoten-voice), Drama-3-Japanese and the default `echan` voice. The audio drives the mouth in the second half of the film.
+
+</details>
 
 ## Install the skill
-
-Already have separated art? Use [NB3 registration](references/nb3-parts.md) to inspect a PSD or PNG folder, align layers with ECC or landmarks, and restore visible source pixels. The [Parameters panel](references/web-qa-and-video.md#parameter-sliders) displays live values and supports manual poses.
-
-For a runnable example, follow the [studio guide](references/studio.md). It covers offline layer replay, optional paid Nano Banana 3 splitting and masked repair, attachment motion, visibility checks and PSD2Live 3.10 export diagnostics. [CI](.github/workflows/ci.yml) runs offline tests and a synthetic registration round trip on Windows and Linux. Native export and live API checks run separately.
 
 Run this in a project where you want to use the skill. Choose your agent in the installer.
 
@@ -23,6 +43,14 @@ Alternatively, copy a clean checkout containing [SKILL.md](SKILL.md) into your a
 **First prompt**
 
 > Use live2d-from-image on my transparent front view. Keep the original straight eyelids and asymmetrical hairpin. Work locally. Show the layer composite, overlaps and missing surfaces first. Then build a PSD2Live rig, check a nine-pose head turn and a blink during speech, and report what you tested in each export.
+
+## Can you spot the extra curl?
+
+![A six-layer study of E-chan alongside the original illustration](assets/examples/layers.webp)
+
+**99.83% silhouette overlap, and there’s still a mistake.** Two layers contain the same curls. Move the fringe and the second set peeks through. That’s why the skill checks individual parts and asks you to inspect a moving rig.
+
+Already have separated art? Use [NB3 registration](references/nb3-parts.md) to inspect a PSD or PNG folder, align layers and restore visible source pixels. Open the [Parameters panel](references/web-qa-and-video.md#parameter-sliders), hold a head turn and watch what happens to the hair.
 
 ## Take one path through the pipeline
 
@@ -82,6 +110,6 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-The default check runs formatting and the JavaScript and Python unit suites. The real exporter and browser checks are separate because they need locally installed tools. Keep source artwork, models, logs and API credentials out of commits.
+[CI](.github/workflows/ci.yml) runs formatting, the JavaScript and Python unit suites and an offline registration test on Windows and Linux. The real exporter and browser checks are separate because they need locally installed tools. Keep source artwork, models, logs and API credentials out of commits.
 
 Extracted from [shino369/kyoten-skills](https://github.com/shino369/kyoten-skills/tree/ceef271f61e490814b20ff392351c22cdd38a3ad/skills/creative/live2d-from-image). Distributed under the [MIT license](LICENSE). The seven illustrated studies are included for reference. This repository contains no E-chan model, third-party runtime binaries, model weights or cloud credentials. Check the terms of external tools and the rights to your input and output art separately.
