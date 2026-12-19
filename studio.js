@@ -1,4 +1,4 @@
-import {connectEyes} from './eyes.js?v=r8e1'
+import {connectEyes} from './eyes.js?v=r8e2'
 import {P2LPlayer} from './p2l.js'
 import {BodyFollow,breathValue} from './procedural.js'
 const $=s=>document.querySelector(s), stage=$('#stage'), follow=$('#follow'), demo=$('#demo')
@@ -35,7 +35,7 @@ function expand(on){
 $('#full').onclick=()=>expand(!stage.classList.contains('big'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape')expand(false)})
 async function init(){
- const p=await P2LPlayer.create($('#art'),'p2l_runtime.wasm','rig.p2lrt?v=r8e1')
+ const p=await P2LPlayer.create($('#art'),'p2l_runtime.wasm','rig.p2lrt?v=r8e2')
  p.stop()
  const updateEyes=connectEyes(p)
  const body=new BodyFollow(),rt=p.rt,ranges=p.parameterRanges(),pins=new Map()
@@ -63,7 +63,7 @@ async function init(){
    const b=document.createElement('button')
    if(box==='#faces'){
     const img=new Image()
-    img.alt='';img.src='faces/'+i+'.png?v=r8e1';b.append(img)
+    img.alt='';img.src='faces/'+i+'.png?v=r8e2';b.append(img)
    }
    b.append(name);b.onclick=()=>{if(auto)tour(false);if(action===play&&!i)follow.checked=true;action(i)}
    $(box).append(b)
@@ -111,7 +111,7 @@ async function init(){
   for(const [key,v] of Object.entries(base))p.setParameter(key,v)
   p.setParameter('ParamBreath',breathValue(time))
   for(let i=0;i<3;i++)p.setParameter('ParamAngle'+'XYZ'[i],pose[i])
-  updateEyes(faces[face],dt)
+  updateEyes(faces[face],dt,clip===2?elapsed:null)
   for(const [i,v] of pins)rt.p2l_set_parameter_override(p.rig,i,v,1)
   const manualGaze=clip!==0||!follow.checked||[0,1,2,6,7].some(i=>pins.has(i))
   // Compensate the extra roll of the ±30° rig against the ±15° reference.

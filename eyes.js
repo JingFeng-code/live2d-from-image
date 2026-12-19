@@ -37,49 +37,46 @@ export function installLids(player) {
 }
 const expressions={
   "smile": {
-    "MouthForm": 0.7,
-    "EyeLOpen": 0.91,
-    "EyeROpen": 0.91,
-    "Cheek": 0.3,
-    "BrowLY": 0.22,
-    "BrowRY": 0.22
+    "MouthForm": 1,
+    "EyeLOpen": 1.13,
+    "EyeROpen": 1.13,
+    "Cheek": 0.5,
+    "BrowLY": 0.3,
+    "BrowRY": 0.3,
+    "BrowLAngle": 0.2,
+    "BrowRAngle": 0.2
   },
   "sad": {
-    "MouthForm": -1,
-    "BrowLAngle": 0.45,
-    "BrowRAngle": 0.45,
-    "BrowLY": -0.12,
-    "BrowRY": -0.12,
-    "EyeLOpen": 0.88,
-    "EyeROpen": 0.88
+    "MouthForm": -0.89,
+    "BrowLAngle": 0.68,
+    "BrowRAngle": 0.68,
+    "BrowLY": 0.08,
+    "BrowRY": 0.08
   },
   "angry": {
-    "MouthForm": -1,
-    "BrowLAngle": -0.5,
-    "BrowRAngle": -0.5,
-    "BrowLY": -0.4,
-    "BrowRY": -0.4
+    "MouthForm": -0.92,
+    "BrowLAngle": -0.72,
+    "BrowRAngle": -0.72,
+    "BrowLY": -0.42,
+    "BrowRY": -0.42
   },
   "surprised": {
-    "MouthOpenY": 0.44,
-    "MouthForm": 0,
-    "BrowLY": 0.5,
-    "BrowRY": 0.5
+    "MouthOpenY": 0.34,
+    "BrowLY": 0.9,
+    "BrowRY": 0.9
   },
   "shy": {
-    "Cheek": 0.75,
+    "Cheek": 1,
     "MouthForm": 0.4,
-    "EyeLOpen": 0.84,
-    "EyeROpen": 0.84,
-    "BrowLAngle": 0.16,
-    "BrowRAngle": 0.16
+    "EyeBallY": -0.4,
+    "BrowLAngle": 0.5,
+    "BrowRAngle": 0.5
   },
   "sleepy": {
-    "EyeLOpen": 0.4,
-    "EyeROpen": 0.4,
-    "MouthForm": -0.2,
-    "BrowLY": -0.12,
-    "BrowRY": -0.12
+    "EyeLOpen": 0.64,
+    "EyeROpen": 0.64,
+    "BrowLY": -0.45,
+    "BrowRY": -0.45
   },
   "exp_wink": {
     "EyeLOpen": 0,
@@ -111,14 +108,28 @@ export function connectEyes(player){
   const face = new Map()
   for(const props of Object.values(expressions))
     for(const key of Object.keys(props)) face.set(key, defaults.get('Param'+key))
-  return (name,dt)=>{
+  let last, start, elapsed
+  return (name,dt,blinkTime)=>{
     const props=expressions[name] || {}
-    for(const [key,current] of face){
+    if(name!==last){
+      start=new Map(face)
+      last=name
+      elapsed=0
+    }
+    elapsed+=dt
+    for(const key of face.keys()){
       const id='Param'+key
       const end=props[key] ?? defaults.get(id)
-      const tau=key==='EyeLOpen' && props[key]===0 ? .055 : .105
-      const next=current+(end-current)*(1-Math.exp(-dt/tau))
+      const duration=key==='EyeLOpen' && end===0 ? .12 : .5
+      const mix=.5-.5*Math.cos(Math.PI*Math.min(1,elapsed/duration))
+      const next=start.get(key)+(end-start.get(key))*mix
       face.set(key,next)
+      // One shared blink envelope preserves an intentional wink.
+      if(blinkTime!=null && (key==='EyeLOpen'||key==='EyeROpen')){
+        const t=blinkTime-.435-(key==='EyeROpen'?.006:0)
+        const open=.5-.5*Math.cos(Math.PI*Math.min(1,Math.abs(t)/(t<0?.11:.21)))
+        player.rt.p2l_set_parameter_override(player.rig,player.parameters.indexOf(id),next*open,1)
+      }
       player.setParameter(id,next)
     }
   }
