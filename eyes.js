@@ -5,6 +5,7 @@ export function installLids(player) {
    meshes:['Eyelash','Eyewhite','Irides'].map(k=>player.meshIds.indexOf('ArtMesh'+k+side))
  }))
  if(sides.some(s=>s.eye<0||s.meshes.includes(-1)))return
+ player.eyeCoverage=new Map()
  const draw=player.draw.bind(player)
  player.draw=()=>{
    const values=player.parameterValues()
@@ -17,6 +18,8 @@ export function installLids(player) {
      const roll=values[player.parameters.indexOf('ParamAngleZ')]*Math.PI/180
      for(const [j,s] of sides.entries()){
        const q=Math.max(0,Math.min(1,1-values[s.eye]))
+       const coverage=Math.min(1,Math.max(0,(.86-q)/.09))
+       for(const m of s.meshes.slice(1))player.eyeCoverage.set(m,coverage)
        if(q<.001)continue
        for(const [k,m] of s.meshes.entries()){
          const v=player.meshVertices(m)
@@ -25,10 +28,36 @@ export function installLids(player) {
          const cy=(Math.max(...ys)+Math.min(...ys))/2
          for(let i=0;i<v.length;i+=2){
            const height=(v[i+1]-cy)*Math.cos(roll)-(v[i]-centers[j])*Math.sin(roll)
-           const lift=15*q+(k===0?.29*q*q*height:0)
+           // Reduce the outer corner slope along the rolled eye axis.
+           const outward=(j?1:-1)*((v[i]-centers[j])*Math.cos(roll)+(v[i+1]-cy)*Math.sin(roll))
+           const lift=15*q+(k===0?q*q*(.36*height-.119*outward+2*q):0)
            v[i]+=lift*Math.sin(roll)
            v[i+1]-=lift*Math.cos(roll)
          }
+       }
+     }
+     const c=Math.cos(roll),d=Math.sin(roll)
+     for(const side of sides){
+       const q=Math.max(0,Math.min(1,1-values[side.eye]))
+       for(const m of [side.meshes[0],side.meshes[2]]){
+         const iris=m===side.meshes[2],closed=!iris&&q>=.84
+         const v=player.meshVertices(m),xs=[],ys=[]
+         for(let i=0;i<v.length;i+=2){
+           xs.push(v[i]*c+v[i+1]*d)
+           ys.push(v[i+1]*c-v[i]*d)
+         }
+         const x=(Math.min(...xs)+Math.max(...xs))/2,y=(Math.min(...ys)+Math.max(...ys))/2
+         const w=Math.max(...xs)-Math.min(...xs),h=iris?(Math.max(...ys)-Math.min(...ys))*.89:closed?18:12-2*q
+         const xy=[],uv=[]
+         for(let j=0;j<=24;j++){
+           const u=j/24,a=x+w*(u-.5)
+           const bend=iris?0:(q*5-(closed?13:-1))*(4*u*(1-u)-.5)
+           for(const t of [0,1]){
+             const b=y+(t-.5)*h+bend+(iris?1.4:10*q*q*(1-q)*4)
+             xy.push(a*c-b*d,a*d+b*c);uv.push(u,t)
+           }
+         }
+         player.eyeParts.set(m,{xy,uv,tex:player.eyeBase+(iris?1:closed?2:0)})
        }
      }
      draw()
@@ -126,7 +155,7 @@ export function connectEyes(player){
       face.set(key,next)
       // One shared blink envelope preserves an intentional wink.
       if(blinkTime!=null && (key==='EyeLOpen'||key==='EyeROpen')){
-        const t=blinkTime-.435-(key==='EyeROpen'?.006:0)
+        const t=blinkTime-.435
         const open=.5-.5*Math.cos(Math.PI*Math.min(1,Math.abs(t)/(t<0?.11:.21)))
         player.rt.p2l_set_parameter_override(player.rig,player.parameters.indexOf(id),next*open,1)
       }

@@ -154,10 +154,16 @@ const MESH = `
 uniform sampler2D tex;
 uniform vec3 multiply;
 uniform vec3 screen;
+uniform vec2 texelStep;
 uniform float opacity;
 varying vec2 vUv;
 void main() {
   vec4 c = texture2D(tex, vUv);
+  if (texelStep.x > 0.0) {
+    vec2 x = vec2(texelStep.x,0.0), y = vec2(0.0,texelStep.y);
+    vec4 avg = (texture2D(tex,vUv+x)+texture2D(tex,vUv-x)+texture2D(tex,vUv+y)+texture2D(tex,vUv-y))*.25;
+    c.rgb = clamp(c.rgb + .42*smoothstep(.8,1.0,avg.a)*(c.rgb-avg.rgb),0.0,c.a);
+  }
   c.rgb *= multiply;
   c.rgb += screen * c.a - c.rgb * screen;
   c *= opacity * maskCoverage();
@@ -458,7 +464,7 @@ export class P2LPlayer {
       gl.linkProgram(program);
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
       const loc = {};
-      const names = ["view", "tex", "multiply", "screen", "opacity", "maskTexture", "maskMode", "layer", "destination", "targetSize", "colorBlend", "alphaBlend"];
+      const names = ["view", "texelStep", "tex", "multiply", "screen", "opacity", "maskTexture", "maskMode", "layer", "destination", "targetSize", "colorBlend", "alphaBlend"];
       for (const name of names) loc[name] = gl.getUniformLocation(program, name);
       gl.useProgram(program);
       if (loc.tex) gl.uniform1i(loc.tex, 0);
@@ -560,16 +566,31 @@ export class P2LPlayer {
     const gl = this.gl;
     const rt = this.rt;
     const out = rt.p2l_alloc(16);
-    this.textures = [];
+    this.textures = []; this.texelSteps = [];
     // Uploaded premultiplied, so bilinear sampling mixes premultiplied texels, and without color management
     // (an ImageBitmap carries both itself; the store flags cover browsers that read them).
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-    for (let i = 0; i < rt.p2l_texture_count(this.rig); i++) {
+    const count=rt.p2l_texture_count(this.rig)
+    // R8 ArtMeshFace occupies (527,1)..(821,315) in the 4096 atlas.
+    const face=this.meshes[this.meshIds.indexOf('ArtMeshFace')]
+    const localUV=face.uvs.map((v,i)=>i%2?(v*4096-1)/314:(v*4096-527)/294)
+    gl.bindBuffer(gl.ARRAY_BUFFER,face.uvBuffer)
+    gl.bufferData(gl.ARRAY_BUFFER,localUV,gl.STATIC_DRAW)
+    face.texture=count+3
+    this.eyeBase=count
+    this.eyeParts=new Map()
+    for (let i = 0; i < count+4; i++) {
+      let image
+      if(i>=count){
+        const res=await fetch(i===count+3?'./head.png':'./eye'+(i-count)+'.png')
+        image=await createImageBitmap(await res.blob(),{premultiplyAlpha:'premultiply'})
+      }else{
       const pointer = rt.p2l_texture_png(this.rig, i, out, out + 8, out + 12);
       const length = new Uint32Array(rt.memory.buffer, out, 1)[0];
       const png = new Uint8Array(rt.memory.buffer, pointer, length).slice();
-      const image = await createImageBitmap(new Blob([png], { type: "image/png" }), { premultiplyAlpha: "premultiply", colorSpaceConversion: "none" });
+      image = await createImageBitmap(new Blob([png], { type: "image/png" }), { premultiplyAlpha: "premultiply", colorSpaceConversion: "none" });
+      }
       const texture = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, texture);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
@@ -577,6 +598,7 @@ export class P2LPlayer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      this.texelSteps.push([1/image.width,1/image.height]);
       this.textures.push(texture);
     }
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -734,7 +756,7 @@ export class P2LPlayer {
 
   /** The framebuffer pixels mesh [m] can cover as [x0, y0, x1, y1], or null when none. */
   meshRect(m) {
-    const v = this.meshVertices(m);
+    const v = this.eyeParts.get(m)?.xy ?? this.meshVertices(m);
     const [sx, sy, ox, oy] = this.transform;
     const w = this.targetWidth, h = this.targetHeight;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -811,7 +833,7 @@ export class P2LPlayer {
     const gl = this.gl;
     const rt = this.rt;
     const mesh = this.meshes[m];
-    const opacity = rt.p2l_mesh_opacity(this.rig, m);
+    const opacity = rt.p2l_mesh_opacity(this.rig, m) * (this.eyeCoverage?.get(m) ?? 1);
     if (!(opacity > 0) || !mesh || !this.textures[mesh.texture] || mesh.vertices === 0) return;
     const r = this.meshRect(m);
     if (!r) return;
@@ -833,6 +855,9 @@ export class P2LPlayer {
     const colors = new Float32Array(rt.memory.buffer, this.colors, 6);
     gl.uniform3f(loc.multiply, colors[0], colors[1], colors[2]);
     gl.uniform3f(loc.screen, colors[3], colors[4], colors[5]);
+    const step = this.texelSteps[this.eyeParts.get(m)?.tex ?? mesh.texture];
+    if (this.canvas.parentElement?.classList.contains('close')) gl.uniform2f(loc.texelStep, step[0], step[1]);
+    else gl.uniform2f(loc.texelStep, 0, 0);
     gl.uniform1f(loc.opacity, Math.min(opacity, 1));
     gl.uniform1i(loc.maskMode, mesh.masks.length === 0 ? 0 : mesh.invertMask ? 2 : 1);
     this.drawMesh(m);
@@ -880,6 +905,18 @@ export class P2LPlayer {
   drawMesh(m) {
     const gl = this.gl;
     const mesh = this.meshes[m];
+    const part=this.eyeParts.get(m)
+    if(part){
+      gl.disable(gl.CULL_FACE)
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.positionBuffer)
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([...part.xy,...part.uv]),gl.STREAM_DRAW)
+      gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)
+      gl.enableVertexAttribArray(1)
+      gl.vertexAttribPointer(1,2,gl.FLOAT,false,0,part.xy.length*4)
+      gl.bindTexture(gl.TEXTURE_2D,this.textures[part.tex])
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,part.xy.length/2)
+      return
+    }
     const texture = mesh && this.textures[mesh.texture];
     if (!texture || mesh.vertices === 0) return;
     const pointer = this.rt.p2l_mesh_vertices(this.rig, m);
