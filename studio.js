@@ -1,5 +1,5 @@
-import {connectEyes} from './eyes.js?v=r8e5'
-import {P2LPlayer} from './p2l.js?v=r8e5'
+import {connectEyes} from './eyes.js?v=r8e6'
+import {P2LPlayer} from './p2l.js?v=r8e6'
 import {BodyFollow,breathValue} from './procedural.js'
 const $=s=>document.querySelector(s), stage=$('#stage'), follow=$('#follow'), demo=$('#demo')
 const mark=(box,i)=>[...$(box).children].forEach((b,j)=>b.classList.toggle('active',i===j))
@@ -35,7 +35,7 @@ function expand(on){
 $('#full').onclick=()=>expand(!stage.classList.contains('big'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape')expand(false)})
 async function init(){
- const p=await P2LPlayer.create($('#art'),'p2l_runtime.wasm','rig.p2lrt?v=r8e5')
+ const p=await P2LPlayer.create($('#art'),'p2l_runtime.wasm','rig.p2lrt?v=r8e6')
  p.stop()
  const updateEyes=connectEyes(p)
  const body=new BodyFollow(),rt=p.rt,ranges=p.parameterRanges(),pins=new Map()
@@ -63,7 +63,7 @@ async function init(){
    const b=document.createElement('button')
    if(box==='#faces'){
     const img=new Image()
-    img.alt='';img.src='faces/'+i+'.png?v=r8e5';b.append(img)
+    img.alt='';img.src='faces/'+i+'.png?v=r8e6';b.append(img)
    }
    b.append(name);b.onclick=()=>{if(auto)tour(false);if(action===play&&!i)follow.checked=true;action(i)}
    $(box).append(b)

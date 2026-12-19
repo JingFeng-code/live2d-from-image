@@ -158,7 +158,7 @@ uniform vec2 texelStep;
 uniform float opacity;
 varying vec2 vUv;
 void main() {
-  vec4 c = texture2D(tex, vUv);
+  vec4 c = texture2D(tex, vUv, texelStep.x > 0.0 ? -0.85 : 0.0);
   if (texelStep.x > 0.0) {
     vec2 x = vec2(texelStep.x,0.0), y = vec2(0.0,texelStep.y);
     vec4 avg = (texture2D(tex,vUv+x)+texture2D(tex,vUv-x)+texture2D(tex,vUv+y)+texture2D(tex,vUv-y))*.25;
@@ -578,12 +578,25 @@ export class P2LPlayer {
     gl.bindBuffer(gl.ARRAY_BUFFER,face.uvBuffer)
     gl.bufferData(gl.ARRAY_BUFFER,localUV,gl.STATIC_DRAW)
     face.texture=count+3
+    // Preserve the rig's animated vertices and remap the small facial sprites.
+    for(const [name,x,y,u,v] of [
+      ['EyewhiteR',2299,2,0,0],['EyewhiteL',2362,2,64,0],
+      ['MouthOpen',2740,1,128,0],
+      ['EyebrowR',2811,5,200,5],['EyebrowL',2842,3,231,3],
+      ['Nose',2874,3,199.5,22]
+    ]){
+      const mesh=this.meshes[this.meshIds.indexOf('ArtMesh'+name)]
+      const uv=mesh.uvs.map((t,i)=>i%2?(4096*t-y+v)/64:(4096*t-x+u)/256)
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh.uvBuffer)
+      gl.bufferData(gl.ARRAY_BUFFER,uv,gl.STATIC_DRAW)
+      mesh.texture=count+4
+    }
     this.eyeBase=count
     this.eyeParts=new Map()
-    for (let i = 0; i < count+4; i++) {
+    for (let i = 0; i < count+5; i++) {
       let image
       if(i>=count){
-        const res=await fetch(i===count+3?'./head.png':'./eye'+(i-count)+'.png')
+        const res=await fetch(i===count+4?'./features.png':i===count+3?'./head.png':'./eye'+(i-count)+'.png')
         image=await createImageBitmap(await res.blob(),{premultiplyAlpha:'premultiply'})
       }else{
       const pointer = rt.p2l_texture_png(this.rig, i, out, out + 8, out + 12);
@@ -593,11 +606,21 @@ export class P2LPlayer {
       }
       const texture = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, texture);
+      if(i>=count && i<count+3){
+        const sheet=document.createElement('canvas')
+        sheet.width=512;sheet.height=i===count+1?512:128
+        sheet.getContext('2d').drawImage(image,0,0,sheet.width,sheet.height)
+        image=sheet
+      }
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      if(i>=count && i!==count+3){
+        gl.generateMipmap(gl.TEXTURE_2D)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+      }
       this.texelSteps.push([1/image.width,1/image.height]);
       this.textures.push(texture);
     }

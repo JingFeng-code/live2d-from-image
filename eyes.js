@@ -53,13 +53,32 @@ export function installLids(player) {
            const u=j/24,a=x+w*(u-.5)
            const bend=iris?0:(q*5-(closed?13:-1))*(4*u*(1-u)-.5)
            for(const t of [0,1]){
-             const b=y+(t-.5)*h+bend+(iris?1.4:10*q*q*(1-q)*4)
+             const b=y+(t-.5)*h+bend+(iris?-.2+2.2*Math.min(0,values[player.parameters.indexOf('ParamEyeBallY')]):10*q*q*(1-q)*4)
              xy.push(a*c-b*d,a*d+b*c);uv.push(u,t)
            }
          }
          player.eyeParts.set(m,{xy,uv,tex:player.eyeBase+(iris?1:closed?2:0)})
        }
      }
+     // The original closed-mouth mesh has a central gap. Span its animated bounds.
+     const mouth=player.meshIds.indexOf('ArtMeshMouthClose')
+     const vertices=player.meshVertices(mouth),xs=[],ys=[]
+     for(let i=0;i<vertices.length;i+=2){
+       xs.push(vertices[i]*c+vertices[i+1]*d)
+       ys.push(vertices[i+1]*c-vertices[i]*d)
+     }
+     const x0=Math.min(...xs),w=Math.max(...xs)-x0,y0=(Math.max(...ys)+Math.min(...ys))/2
+     const form=values[player.parameters.indexOf('ParamMouthForm')]
+     const xy=[],uv=[]
+     for(let i=0;i<=32;i++){
+       const u=i/32,x=x0+w*u
+       for(const t of [0,1]){
+         const y=y0+(t-.5)*8+(form*(form<0?5.2:3.6)-1.2)*(4*u*(1-u)-.5)
+         xy.push(x*c-y*d,x*d+y*c)
+         uv.push((163+31*u)/256,(2+8*t)/64)
+       }
+     }
+     player.eyeParts.set(mouth,{xy,uv,tex:player.eyeBase+4})
      draw()
    }finally{for(const [m,v] of saved)player.meshVertices(m).set(v)}
  }
