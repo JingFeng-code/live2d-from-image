@@ -34,17 +34,19 @@ function expand(on){
 $('#full').onclick=()=>expand(!stage.classList.contains('big'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape')expand(false)})
 async function init(){
- const p=await P2LPlayer.create($('#art'),'p2l_runtime.wasm','rig.p2lrt')
+ const p=await P2LPlayer.create($('#art'),'p2l_runtime.wasm','rig.p2lrt?v=8')
  p.stop()
  const body=new BodyFollow(),rt=p.rt,ranges=p.parameterRanges(),pins=new Map()
  const ids=new Map(p.parameters.map((id,i)=>[id,i]))
- const clips=['Idle','Blink','Nod','Shake','Talk']
+ const clips=[null,'Idle','Blink','Nod','Shake','Talk',null]
  const faces=[null,'smile','sad','angry','surprised','shy','sleepy','exp_wink','exp_smile','exp_surprised','exp_thinking']
- if(clips.some(c=>!p.clips.includes(c))||faces.slice(1).some(c=>!p.expressions.includes(c)))throw Error('模型版本不符')
- const durations=[3,1.2,1.58,1.67,6.04]
+ if(clips.some(c=>c&&!p.clips.includes(c))||faces.slice(1).some(c=>!p.expressions.includes(c)))throw Error('模型版本不符')
+ const durations=[Infinity,12,1.2,1.58,1.67,6.04,Infinity]
  let clip=0,face=0,elapsed=0,time=0,last=performance.now(),auto=false,index=0,until=0
- let tx=0,ty=0,x=0,y=0,lean=0,shoulder=0,twist=0,base={}
- function play(i){clip=i;elapsed=0;p.play(clips[i]);mark('#clips',i)}
+ let tx=0,ty=0,pose=[0,0,0,0],base={}
+ function play(i){
+  if(i) {tx=ty=0;pins.clear()}
+  clip=i;elapsed=0;p.play(clips[i]);mark('#clips',i===0&&!follow.checked?-1:i)}
  function express(i){face=i;p.expression(faces[i]);mark('#faces',i)}
  function tour(on){
   auto=on;index=0;until=0
@@ -61,11 +63,11 @@ async function init(){
     const img=new Image()
     img.alt='';img.src='faces/'+i+'.png';b.append(img)
    }
-   b.append(name);b.onclick=()=>{if(auto)tour(false);action(i)}
+   b.append(name);b.onclick=()=>{if(auto)tour(false);if(action===play&&!i)follow.checked=true;action(i)}
    $(box).append(b)
   })
  }
- choices('#clips','待機 眨眼 點頭 搖頭 說話',play)
+ choices('#clips','跟隨 待機 眨眼 點頭 搖頭 說話 側傾',play)
  choices('#faces','自然 微笑 難過 生氣 驚訝 害羞 睏倦 眨單眼 開懷 驚喜 思考',express)
  const labels='頭部左右 頭部上下 頭部側傾 臉紅 左眼開合 右眼開合 視線左右 視線上下 虹膜形狀 左眼笑意 右眼笑意 左眼形狀 右眼形狀 左眼瞇起 右眼瞇起 左眉上下 右眉上下 左眉左右 右眉左右 左眉角度 右眉角度 左眉形狀 右眉形狀 嘴角 嘴巴開合 母音Ａ 母音Ｉ 母音Ｕ 母音Ｅ 母音Ｏ 嘴部左右 嘴唇寬度 嘴唇上提 雙唇緊閉 嘴唇前伸 左嘴角 右嘴角 左唇寬度 右唇寬度 鼓腮 下顎開合 身體轉向 身體前後 肩膀側傾 軀幹傾斜 身形比例 呼吸 胸部上下 胸部左右 左臂擺動 右臂擺動'.split(' ')
  const controls=ranges.map(({id,min,max},i)=>{
@@ -78,21 +80,21 @@ async function init(){
  })
  $('#reset').onclick=()=>{
   pins.clear();tour(false);follow.checked=true;camera(0);background=2;$('#bg').click()
-  x=y=lean=shoulder=twist=0;p.resetSimulation()
+  pose.fill(0);p.resetSimulation()
  }
  function move(e){
-  if(!follow.checked||auto||e.target.closest('button'))return
+  if(!follow.checked||clip||auto||e.target.closest('button'))return
   const r=stage.getBoundingClientRect()
   tx=2*(e.clientX-r.left)/r.width-1;ty=1-2*(e.clientY-r.top)/r.height
  }
  stage.onpointermove=stage.onpointerdown=move
  stage.onpointerleave=e=>{if(!auto&&e.pointerType!=='touch')tx=ty=0}
  stage.onpointercancel=()=>{if(!auto)tx=ty=0}
- follow.onchange=()=>{if(auto)tour(false);tx=ty=0}
+ follow.onchange=()=>{if(auto)tour(false);tx=ty=0;play(0)}
  function next(){
-  if(index===15){tour(false);return}
-  if(index<5){play(index);express(0);until=time+durations[index]+.25}
-  else{play(0);express(index-4);until=time+2.15}
+  if(index===16){tour(false);return}
+  if(index<6){play(index+1);express(0);until=time+([3,1.2,1.58,1.67,6.04,4.91][index])+.25}
+  else{play(0);express(index-5);until=time+2.15}
   index++
  }
  function tick(now){
@@ -100,21 +102,23 @@ async function init(){
   if(auto&&time>=until)next()
   if(clip&&elapsed>=durations[clip])play(0)
   if(auto){tx=clip?0:.87*Math.sin(time*1.45);ty=clip?0:.68*Math.sin(time*.96)}
-  const damp=t=>1-Math.exp(-dt/t)
-  x+=(tx*.92-x)*damp(.15);y+=(ty*.88-y)*damp(.15)
-  lean+=(x*(17+(y<0?29:-7)*y)-lean)*damp(.19)
-  shoulder+=(7.4*x-shoulder)*damp(.26);twist+=(9.2*x-twist)*damp(.26)
+  const a=clip===6?Math.sin(elapsed*1.28):0
+  const target=[3*a,-3*a*a,14*a,10*a]
+  for(let i=0;i<4;i++)pose[i]+=(target[i]-pose[i])*(1-Math.exp(-dt/.065))
   rt.p2l_clear_parameter_overrides(p.rig)
   for(const [key,v] of Object.entries(base))p.setParameter(key,v)
   p.setParameter('ParamBreath',breathValue(time))
-  for(const [key,v,w] of [['ParamAngleZ',lean,5],['ParamBodyAngleZ',shoulder,1.8],['ParamBodyAngleX',twist,1.8]]){
-   if(Math.abs(v)>.03&&!pins.has(ids.get(key)))rt.p2l_set_parameter_override(p.rig,ids.get(key),v,Math.min(1,Math.abs(v)/w))
-  }
+  for(let i=0;i<3;i++)p.setParameter('ParamAngle'+'XYZ'[i],pose[i])
   for(const [i,v] of pins)rt.p2l_set_parameter_override(p.rig,i,v,1)
-  const manualGaze=[0,1,2,6,7].some(i=>pins.has(i))
-  p.lookAt(manualGaze?0:x,manualGaze?0:y);p.behaviors((clip===1||pins.has(4)||pins.has(5)?0:1)|(manualGaze?0:4));p.update(dt);p.draw()
+  const manualGaze=clip!==0||!follow.checked||[0,1,2,6,7].some(i=>pins.has(i))
+  // Compensate the extra roll of the ±30° rig against the ±15° reference.
+  if(!manualGaze){
+   const prev=p.parameterValues()
+   p.setParameter('ParamAngleZ',prev[0]*prev[1]/40)
+  }
+  p.lookAt(manualGaze?0:tx,manualGaze?0:ty);p.behaviors(((clip>0&&clip<6)||pins.has(4)||pins.has(5)?0:1)|(manualGaze?0:4));p.update(dt);p.draw()
   const vals=p.parameterValues()
-  base=body.step(dt,{X:vals[ids.get('ParamAngleX')],Y:vals[ids.get('ParamAngleY')],Z:vals[ids.get('ParamAngleZ')]})
+  base=body.step(dt,{X:vals[ids.get('ParamAngleX')],Y:vals[ids.get('ParamAngleY')],Z:clip===6&&!pins.has(2)?pose[3]/.33:vals[ids.get('ParamAngleZ')]})
   if(!$('#params').hidden)controls.forEach(({input,out},i)=>{
    if(!pins.has(i))input.value=vals[i]
    out.textContent=vals[i].toFixed(2);out.classList.toggle('active',pins.has(i))
