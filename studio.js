@@ -1,3 +1,4 @@
+import {connectEyes} from './eyes.js?v=r8e1'
 import {P2LPlayer} from './p2l.js'
 import {BodyFollow,breathValue} from './procedural.js'
 const $=s=>document.querySelector(s), stage=$('#stage'), follow=$('#follow'), demo=$('#demo')
@@ -34,8 +35,9 @@ function expand(on){
 $('#full').onclick=()=>expand(!stage.classList.contains('big'))
 document.addEventListener('keydown',e=>{if(e.key==='Escape')expand(false)})
 async function init(){
- const p=await P2LPlayer.create($('#art'),'p2l_runtime.wasm','rig.p2lrt?v=8')
+ const p=await P2LPlayer.create($('#art'),'p2l_runtime.wasm','rig.p2lrt?v=r8e1')
  p.stop()
+ const updateEyes=connectEyes(p)
  const body=new BodyFollow(),rt=p.rt,ranges=p.parameterRanges(),pins=new Map()
  const ids=new Map(p.parameters.map((id,i)=>[id,i]))
  const clips=[null,'Idle','Blink','Nod','Shake','Talk',null]
@@ -47,7 +49,7 @@ async function init(){
  function play(i){
   if(i) {tx=ty=0;pins.clear()}
   clip=i;elapsed=0;p.play(clips[i]);mark('#clips',i===0&&!follow.checked?-1:i)}
- function express(i){face=i;p.expression(faces[i]);mark('#faces',i)}
+ function express(i){face=i;mark('#faces',i)}
  function tour(on){
   auto=on;index=0;until=0
   demo.textContent=on?'Ⅱ　停止展示':'▷　自動展示'
@@ -61,7 +63,7 @@ async function init(){
    const b=document.createElement('button')
    if(box==='#faces'){
     const img=new Image()
-    img.alt='';img.src='faces/'+i+'.png';b.append(img)
+    img.alt='';img.src='faces/'+i+'.png?v=r8e1';b.append(img)
    }
    b.append(name);b.onclick=()=>{if(auto)tour(false);if(action===play&&!i)follow.checked=true;action(i)}
    $(box).append(b)
@@ -109,6 +111,7 @@ async function init(){
   for(const [key,v] of Object.entries(base))p.setParameter(key,v)
   p.setParameter('ParamBreath',breathValue(time))
   for(let i=0;i<3;i++)p.setParameter('ParamAngle'+'XYZ'[i],pose[i])
+  updateEyes(faces[face],dt)
   for(const [i,v] of pins)rt.p2l_set_parameter_override(p.rig,i,v,1)
   const manualGaze=clip!==0||!follow.checked||[0,1,2,6,7].some(i=>pins.has(i))
   // Compensate the extra roll of the ±30° rig against the ±15° reference.
